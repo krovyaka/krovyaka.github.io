@@ -196,8 +196,6 @@
     const wet = "плавки, шапочка, мочалка, тапочки, полотенце";
     const toPool = () => list([it("slippers"), it("trunks"), it("cap"), it("goggles"), it("plugs"), it("gel"), it("sponge"), it("towel")]);
     const toGym = () => list([it("shorts"), it("tshirt"), it("shoes"), it("headphones"), it("phone"), it("water"), it("towelCard", "получить полотенце")]);
-    const leftInGym = () => list([it("headphones"), it("phone"), it("water"), it("towelCard", "сдать полотенце, забрать карту")]);
-    const leftInShower = () => list([it("gel"), it("sponge"), it("cap"), it("goggles"), it("plugs")]);
 
     const stages = [];
 
@@ -216,19 +214,11 @@
     const first = seq[0];
     stages.push({ title: "Переодевание", sub: first === "gym" ? "Перед залом" : "Перед бассейном", groups: first === "gym" ? toGym() : toPool() });
 
-    // 3. Тренировки
-    const training = (x, title) => x === "gym"
-      ? { title, sub: "Зал — не оставить", groups: leftInGym() }
-      : { title, sub: "Бассейн — не оставить в душе", groups: leftInShower() };
-
-    if (seq.length === 1) {
-      stages.push(training(first, "Тренировка"));
-    } else {
-      stages.push(training(first, first === "gym" ? "Зал" : "Бассейн"));
+    // 3. Переход между зонами (если тренировка не одна)
+    if (seq.length === 2) {
       stages.push(first === "gym"
         ? { title: "Переодевание", sub: "Зал → бассейн", groups: toPool() }
         : { title: "Переодевание", sub: "Бассейн → зал", groups: list([it("bag", wet), ...toGym()[0].items]) });
-      stages.push(training(seq[1], seq[1] === "gym" ? "Зал" : "Бассейн"));
     }
 
     // 4. Переодевание после — всё ли в сумке
