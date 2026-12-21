@@ -191,7 +191,6 @@
     const GYM = ["towelCard", "shorts", "tshirt", "shoes", "headphones"];
     const POOL = ["trunks", "cap", "goggles", "plugs", "towel"];
     const SHOWER = ["gel", "sponge", "slippers", "bag", "underwear"];
-    const pack = ["band", "phone", "water", ...(hasGym ? GYM : []), ...(hasPool ? POOL : []), ...(shower ? SHOWER : [])];
 
     const wet = "плавки, шапочка, мочалка, тапочки, полотенце";
     const toPool = () => list([it("slippers"), it("trunks"), it("cap"), it("goggles"), it("plugs"), it("gel"), it("sponge"), it("towel")]);
@@ -221,16 +220,7 @@
         : { title: "Переодевание", sub: "Бассейн → зал", groups: list([it("bag", wet), ...toGym()[0].items]) });
     }
 
-    // 4. Переодевание после — всё ли в сумке
-    stages.push({
-      title: "Переодевание", sub: "После тренировки — всё в сумке",
-      groups: list(pack.map(k =>
-        k === "bag" ? it(k, hasPool ? wet : "мочалка, тапочки") :
-        k === "underwear" ? it(k, "надеть") :
-        k === "towelCard" ? it(k, "сдать полотенце, забрать карту") : it(k)))
-    });
-
-    // 5. Дома
+    // 4. Дома
     stages.push({
       title: "Мытьё вещей дома", sub: "После возвращения",
       groups: list([
