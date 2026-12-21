@@ -135,6 +135,12 @@
   label.item input:checked + .itext { color: var(--done); text-decoration: line-through; }
   label.item input:checked + .itext small { text-decoration: none; }
   .hint { color: var(--muted); font-size: 13px; text-align: center; margin-top: 14px; }
+  .home-nav { text-align: center; padding: 0 16px calc(24px + env(safe-area-inset-bottom)); }
+  .home-nav a {
+    color: var(--muted); font-size: 12px; text-decoration: none;
+    opacity: .7; padding: 6px 8px; border-radius: 8px;
+  }
+  .home-nav a:hover, .home-nav a:focus-visible { opacity: 1; text-decoration: underline; }
 </style>
 </head>
 <body>
@@ -160,6 +166,8 @@
   <div id="stages"></div>
   <p class="hint">Когда этап отмечен целиком, он сворачивается и открывается следующий.<br>Отметки сохраняются на этом устройстве для каждого варианта.</p>
 </main>
+
+<footer class="home-nav"><a href="../">← Все приложения</a></footer>
 
 <script>
 (function () {
