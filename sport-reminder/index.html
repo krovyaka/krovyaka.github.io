@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<title>Сумка на тренировку</title>
+<style>
+  :root {
+    --bg: #f4f6f5;
+    --card: #ffffff;
+    --text: #1b2421;
+    --muted: #66736e;
+    --line: #e2e8e5;
+    --accent: #0f766e;
+    --accent-soft: #d8efec;
+    --on-accent: #ffffff;
+    --done: #9aa6a1;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #101513;
+      --card: #19201d;
+      --text: #e6ece9;
+      --muted: #94a29c;
+      --line: #2a3430;
+      --accent: #2dd4bf;
+      --accent-soft: #133a35;
+      --on-accent: #062a26;
+      --done: #5d6a65;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: var(--bg);
+    padding: calc(12px + env(safe-area-inset-top)) 16px 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  h1 { font-size: 20px; margin: 0; }
+  #reset {
+    font: inherit; font-size: 14px; color: var(--muted);
+    background: none; border: 1px solid var(--line); border-radius: 999px;
+    padding: 6px 12px; cursor: pointer;
+  }
+  .modes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .modes button {
+    font: inherit; font-size: 15px; font-weight: 600;
+    padding: 10px 6px; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--card); color: var(--text);
+    cursor: pointer;
+  }
+  .modes button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+
+  .switch {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-top: 8px; padding: 10px 12px; border-radius: 12px;
+    background: var(--card); border: 1px solid var(--line); cursor: pointer;
+  }
+  .switch[hidden] { display: none; }
+  .switch span { font-size: 15px; }
+  .switch input {
+    appearance: none; -webkit-appearance: none; flex: none; margin: 0; cursor: pointer;
+    width: 46px; height: 28px; border-radius: 14px; background: var(--line); position: relative;
+    transition: background .2s;
+  }
+  .switch input::after {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px;
+    border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .2s;
+  }
+  .switch input:checked { background: var(--accent); }
+  .switch input:checked::after { transform: translateX(18px); }
+
+  .total { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+  .bar { flex: 1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+
+  main { padding: 12px 16px 40px; max-width: 640px; margin: 0 auto; }
+  details.stage {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    margin-bottom: 10px; overflow: hidden; scroll-margin-top: 200px;
+  }
+  details.stage > summary {
+    list-style: none; cursor: pointer;
+    display: flex; align-items: center; gap: 12px; padding: 14px 16px;
+  }
+  details.stage > summary::-webkit-details-marker { display: none; }
+  .num {
+    flex: none; width: 30px; height: 30px; border-radius: 50%;
+    display: grid; place-items: center; font-weight: 700; font-size: 14px;
+    background: var(--accent-soft); color: var(--accent);
+  }
+  .stage.complete .num { background: var(--accent); color: var(--on-accent); }
+  .stage.complete .stitle b { color: var(--done); }
+  .stitle { flex: 1; min-width: 0; }
+  .stitle b { display: block; font-size: 16px; }
+  .stitle small { color: var(--muted); font-size: 13px; }
+  .count { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .chev { color: var(--muted); transition: transform .2s; }
+  details[open] .chev { transform: rotate(90deg); }
+
+  .group { padding: 0 8px 6px; }
+  .group + .group { border-top: 1px solid var(--line); padding-top: 4px; }
+  .group h3 {
+    margin: 8px 8px 2px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em;
+    color: var(--muted); font-weight: 600;
+  }
+  label.item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 8px; border-radius: 10px; cursor: pointer; min-height: 44px;
+  }
+  label.item:active { background: var(--bg); }
+  label.item input {
+    flex: none; appearance: none; -webkit-appearance: none;
+    width: 24px; height: 24px; margin: 0; border-radius: 7px;
+    border: 2px solid var(--line); background: var(--card);
+    display: grid; place-items: center; cursor: pointer;
+  }
+  label.item input:checked { background: var(--accent); border-color: var(--accent); }
+  label.item input:checked::after {
+    content: ""; width: 6px; height: 11px; margin-top: -2px;
+    border: solid var(--on-accent); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg);
+  }
+  .itext { flex: 1; }
+  .itext small { display: block; color: var(--muted); font-size: 13px; }
+  label.item input:checked + .itext { color: var(--done); text-decoration: line-through; }
+  label.item input:checked + .itext small { text-decoration: none; }
+  .hint { color: var(--muted); font-size: 13px; text-align: center; margin-top: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Сумка на тренировку</h1>
+    <button id="reset">Сбросить</button>
+  </div>
+  <div class="modes" role="group" aria-label="Куда идём">
+    <button data-mode="gym">🏋️ Зал</button>
+    <button data-mode="pool">🏊 Бассейн</button>
+    <button data-mode="gym-pool">Зал → Бассейн</button>
+    <button data-mode="pool-gym">Бассейн → Зал</button>
+  </div>
+  <label class="switch" id="showerRow" hidden>
+    <span>🚿 Душ после зала</span>
+    <input type="checkbox" id="shower">
+  </label>
+  <div class="total"><div class="bar"><i id="bar"></i></div><span id="totalText">0 / 0</span></div>
+</header>
+
+<main>
+  <div id="stages"></div>
+  <p class="hint">Когда этап отмечен целиком, он сворачивается и открывается следующий.<br>Отметки сохраняются на этом устройстве для каждого варианта.</p>
+</main>
+
+<script>
+(function () {
+  const T = {
+    band: "Браслет-пропуск", phone: "Телефон", water: "Бутылка воды",
+    towelCard: "Карта на полотенце", shorts: "Шорты", tshirt: "Футболка", shoes: "Сменная обувь", headphones: "Наушники",
+    trunks: "Плавки", cap: "Шапочка", goggles: "Очки", plugs: "Затычки",
+    towel: "Полотенце", gel: "Гель для душа", sponge: "Мочалка", slippers: "Тапочки", bag: "Пакет для мокрых вещей",
+    underwear: "Сменное бельё"
+  };
+
+  function build(mode, gymShower) {
+    const hasGym = mode !== "pool";
+    const hasPool = mode !== "gym";
+    const seq = mode === "gym" ? ["gym"] : mode === "pool" ? ["pool"] : mode === "gym-pool" ? ["gym", "pool"] : ["pool", "gym"];
+    const shower = hasPool || gymShower;
+
+    const it = (k, n) => ({ t: T[k], n: n || "" });
+    const list = (items) => [{ name: "", items: items.filter(Boolean) }];
+
+    const GYM = ["towelCard", "shorts", "tshirt", "shoes", "headphones"];
+    const POOL = ["trunks", "cap", "goggles", "plugs", "towel"];
+    const SHOWER = ["gel", "sponge", "slippers", "bag", "underwear"];
+    const pack = ["band", "phone", "water", ...(hasGym ? GYM : []), ...(hasPool ? POOL : []), ...(shower ? SHOWER : [])];
+
+    const wet = "плавки, шапочка, мочалка, тапочки, полотенце";
+    const toPool = () => list([it("slippers"), it("trunks"), it("cap"), it("goggles"), it("plugs"), it("gel"), it("sponge"), it("towel")]);
+    const toGym = () => list([it("shorts"), it("tshirt"), it("shoes"), it("headphones"), it("phone"), it("water"), it("towelCard", "получить полотенце")]);
+    const leftInGym = () => list([it("headphones"), it("phone"), it("water"), it("towelCard", "сдать полотенце, забрать карту")]);
+    const leftInShower = () => list([it("gel"), it("sponge"), it("cap"), it("goggles"), it("plugs")]);
+
+    const stages = [];
+
+    // 1. Дома — по ситуациям
+    stages.push({
+      title: "Подготовка дома", sub: "Собрать сумку",
+      groups: [
+        { name: "Всегда", items: [it("band"), it("phone"), it("water")] },
+        hasGym ? { name: "Зал", items: GYM.map(k => it(k)) } : null,
+        hasPool ? { name: "Бассейн", items: POOL.map(k => it(k)) } : null,
+        shower ? { name: "Душ", items: SHOWER.map(k => it(k)) } : null
+      ].filter(Boolean)
+    });
+
+    // 2. Переодевание перед первой
+    const first = seq[0];
+    stages.push({ title: "Переодевание", sub: first === "gym" ? "Перед залом" : "Перед бассейном", groups: first === "gym" ? toGym() : toPool() });
+
+    // 3. Тренировки
+    const training = (x, title) => x === "gym"
+      ? { title, sub: "Зал — не оставить", groups: leftInGym() }
+      : { title, sub: "Бассейн — не оставить в душе", groups: leftInShower() };
+
+    if (seq.length === 1) {
+      stages.push(training(first, "Тренировка"));
+    } else {
+      stages.push(training(first, first === "gym" ? "Зал" : "Бассейн"));
+      stages.push(first === "gym"
+        ? { title: "Переодевание", sub: "Зал → бассейн", groups: toPool() }
+        : { title: "Переодевание", sub: "Бассейн → зал", groups: list([it("bag", wet), ...toGym()[0].items]) });
+      stages.push(training(seq[1], seq[1] === "gym" ? "Зал" : "Бассейн"));
+    }
+
+    // 4. Переодевание после — всё ли в сумке
+    stages.push({
+      title: "Переодевание", sub: "После тренировки — всё в сумке",
+      groups: list(pack.map(k =>
+        k === "bag" ? it(k, hasPool ? wet : "мочалка, тапочки") :
+        k === "underwear" ? it(k, "надеть") :
+        k === "towelCard" ? it(k, "сдать полотенце, забрать карту") : it(k)))
+    });
+
+    // 5. Дома
+    stages.push({
+      title: "Мытьё вещей дома", sub: "После возвращения",
+      groups: list([
+        hasPool ? it("trunks", "прополоскать, сушить не на батарее") : null,
+        hasPool ? it("cap", "промыть, просушить") : null,
+        hasPool ? it("goggles", "ополоснуть, линзы изнутри не тереть") : null,
+        hasPool ? it("plugs", "промыть, просушить") : null,
+        hasPool ? it("towel", "в стирку") : null,
+        shower ? it("sponge", "промыть, просушить") : null,
+        shower ? it("slippers", "сполоснуть, просушить") : null,
+        shower ? it("bag", "вывернуть, просушить") : null,
+        hasGym ? it("shorts", "в стирку") : null,
+        hasGym ? it("tshirt", "в стирку") : null,
+        hasGym ? it("shoes", "проветрить") : null,
+        hasGym ? it("headphones", "на зарядку") : null,
+        it("water", "помыть")
+      ])
+    });
+
+    return stages;
+  }
+
+  // ---- Хранение ----
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  const KEY = "sr4-checks-";
+
+  let mode = store.get("sr-mode", "gym-pool");
+  if (!["gym", "pool", "gym-pool", "pool-gym"].includes(mode)) mode = "gym-pool";
+  let gymShower = store.get("sr-gym-shower", false) === true;
+  let checks = {};
+  const $stages = document.getElementById("stages");
+  const $showerRow = document.getElementById("showerRow");
+  const $shower = document.getElementById("shower");
+  const esc = (s) => s.replace(/"/g, "&quot;");
+
+  function stageState(d) {
+    const boxes = [...d.querySelectorAll("input")];
+    const c = boxes.filter(b => b.checked).length;
+    return { c, n: boxes.length, complete: boxes.length > 0 && c === boxes.length };
+  }
+
+  function render() {
+    checks = store.get(KEY + mode, {});
+    document.querySelectorAll(".modes button").forEach(b =>
+      b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+    // Переключатель душа нужен только для «только зал»
+    $showerRow.hidden = mode !== "gym";
+    $shower.checked = gymShower;
+
+    $stages.innerHTML = "";
+    build(mode, mode === "gym" && gymShower).forEach((s, si) => {
+      const d = document.createElement("details");
+      d.className = "stage";
+      let body = "";
+      s.groups.forEach((g) => {
+        body += `<div class="group">${g.name ? `<h3>${g.name}</h3>` : ""}`;
+        g.items.forEach((it) => {
+          // id по смыслу, чтобы отметки не съезжали при переключении душа
+          const id = esc(`${si}|${g.name}|${it.t}|${it.n}`);
+          body += `<label class="item"><input type="checkbox" data-id="${id}"${checks[`${si}|${g.name}|${it.t}|${it.n}`] ? " checked" : ""}>` +
+            `<span class="itext">${it.t}${it.n ? `<small>${it.n}</small>` : ""}</span></label>`;
+        });
+        body += "</div>";
+      });
+      d.innerHTML =
+        `<summary><span class="num">${si + 1}</span>` +
+        `<span class="stitle"><b>${s.title}</b><small>${s.sub}</small></span>` +
+        `<span class="count"></span><span class="chev">›</span></summary>` + body;
+      $stages.appendChild(d);
+    });
+
+    const next = [...$stages.children].find(d => !stageState(d).complete);
+    if (next) next.open = true;
+    update();
+  }
+
+  function update() {
+    let all = 0, done = 0;
+    $stages.querySelectorAll("details.stage").forEach(d => {
+      const s = stageState(d);
+      all += s.n; done += s.c;
+      d.querySelector(".count").textContent = `${s.c}/${s.n}`;
+      d.classList.toggle("complete", s.complete);
+    });
+    document.getElementById("bar").style.width = all ? (done / all * 100) + "%" : "0";
+    document.getElementById("totalText").textContent = done === all && all ? "Всё готово 👍" : `${done} / ${all}`;
+  }
+
+  $stages.addEventListener("change", (e) => {
+    const id = e.target.dataset && e.target.dataset.id;
+    if (!id) return;
+    if (e.target.checked) checks[id] = 1; else delete checks[id];
+    store.set(KEY + mode, checks);
+    const d = e.target.closest("details.stage");
+    const wasComplete = d.classList.contains("complete");
+    update();
+    if (!wasComplete && stageState(d).complete) {
+      setTimeout(() => {
+        d.open = false;
+        const list = [...$stages.children];
+        const next = list.slice(list.indexOf(d) + 1).find(x => !stageState(x).complete);
+        if (next) { next.open = true; next.scrollIntoView({ behavior: "smooth", block: "start" }); }
+      }, 350);
+    }
+  });
+
+  document.querySelectorAll(".modes button").forEach(b => b.addEventListener("click", () => {
+    mode = b.dataset.mode;
+    store.set("sr-mode", mode);
+    render();
+  }));
+
+  $shower.addEventListener("change", () => {
+    gymShower = $shower.checked;
+    store.set("sr-gym-shower", gymShower);
+    render();
+  });
+
+  document.getElementById("reset").addEventListener("click", () => {
+    if (!confirm("Сбросить все отметки для этого варианта?")) return;
+    store.set(KEY + mode, {});
+    render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

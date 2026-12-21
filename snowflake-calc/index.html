@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Калькулятор лотереи</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marck+Script&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-1: #0a0f33;
+    --bg-2: #1c2266;
+    --bg-3: #463c8c;
+    --cell: #2b3182;
+    --cell-hover: #353c96;
+    --line: rgba(190, 198, 255, .38);
+    --text: #eef0ff;
+    --muted: #a3a9da;
+    --bar: #2a3a9e;
+    --bar-2: #3446b8;
+    --normal-1: #5a5b66;
+    --normal-2: #3b3c46;
+    --leg-1: #d4831f;
+    --leg-2: #7c3f0c;
+    --adj: #ffab2e;
+    --hint: #7fe3ff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    color: var(--text);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(ellipse at 70% 35%, var(--bg-3) 0%, var(--bg-2) 40%, var(--bg-1) 100%) fixed;
+    background-color: var(--bg-1);
+  }
+  .app {
+    max-width: 1100px; margin: 0 auto; padding: 28px 16px;
+    display: grid; grid-template-columns: 320px 1fr; gap: 40px; align-items: start;
+  }
+  @media (max-width: 820px) { .app { grid-template-columns: 1fr; gap: 24px; } }
+
+  /* ---------- Левая панель ---------- */
+  h1 {
+    font-family: "Marck Script", cursive; font-weight: 400;
+    font-size: 64px; line-height: .95; margin: 0 0 18px; text-align: center;
+    text-shadow: 0 0 18px rgba(160, 200, 255, .55);
+  }
+  h1 small { display: block; font-size: 40px; }
+  .divider {
+    display: flex; align-items: center; gap: 12px; margin: 18px 0 12px;
+    text-transform: uppercase; font-size: 14px; letter-spacing: .02em; white-space: nowrap;
+  }
+  .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .slots { display: flex; justify-content: center; align-items: center; gap: 10px; }
+  .slot {
+    width: 56px; height: 56px; border-radius: 4px;
+    border: 2px dashed var(--adj); background: rgba(124, 63, 12, .45);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px; color: var(--adj); font-weight: 600;
+  }
+  .slot.found { background: linear-gradient(160deg, var(--leg-1), var(--leg-2)); }
+  .slots .dash { width: 10px; height: 2px; background: var(--adj); opacity: .6; }
+  .bars { display: grid; gap: 6px; margin-top: 16px; }
+  .bar {
+    display: flex; justify-content: space-between; gap: 12px;
+    padding: 7px 12px; border-radius: 3px;
+    background: linear-gradient(90deg, var(--bar), var(--bar-2));
+    text-transform: uppercase; font-size: 14px;
+  }
+  .bar b { font-weight: 500; }
+  .buttons { display: flex; gap: 8px; margin-top: 14px; }
+  button {
+    flex: 1; padding: 9px 10px; border-radius: 3px; cursor: pointer;
+    border: 1px solid var(--line); background: rgba(40, 50, 140, .6); color: var(--text);
+    font: inherit; text-transform: uppercase; font-size: 13px;
+  }
+  button:hover { background: rgba(60, 72, 180, .8); }
+  .help { color: var(--muted); font-size: 13.5px; margin-top: 14px; }
+  .help .row { display: flex; gap: 10px; align-items: center; margin: 6px 0; }
+  .mini {
+    width: 30px; height: 30px; flex: none; border-radius: 3px; position: relative;
+    display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 1px;
+    background: var(--line); overflow: hidden; font-size: 9px;
+  }
+  .mini span { display: flex; align-items: center; justify-content: center; }
+  details { margin-top: 14px; color: var(--muted); font-size: 13.5px; }
+  summary { cursor: pointer; }
+  .settings { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; align-items: center; }
+  .settings label { display: flex; gap: 6px; align-items: center; }
+  .settings input {
+    width: 52px; padding: 4px 6px; border-radius: 3px; border: 1px solid var(--line);
+    background: rgba(10, 15, 51, .6); color: var(--text); font: inherit;
+  }
+  .settings button { flex: none; }
+
+  /* ---------- Поле ---------- */
+  .board-wrap { min-width: 0; }
+  .advice {
+    text-transform: uppercase; font-size: 14px; margin: 0 0 14px; min-height: 20px;
+  }
+  .advice.err { color: #ff8a8a; }
+  .grid { display: grid; gap: 14px; user-select: none; }
+  @media (max-width: 560px) { .grid { gap: 6px; } }
+
+  .cell {
+    position: relative; aspect-ratio: 1; border-radius: 4px; cursor: pointer;
+    background: var(--cell); padding: 6px;
+    transition: background .15s, box-shadow .2s, opacity .2s;
+  }
+  .cell::before {
+    content: ""; position: absolute; inset: 7px; border-radius: 3px;
+    border: 2px dashed var(--line); pointer-events: none;
+  }
+  .cell .icon {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: clamp(18px, 3.6vw, 40px); color: rgba(200, 205, 255, .45); font-weight: 300;
+  }
+  .cell .pct {
+    position: absolute; left: 0; right: 0; bottom: 12%; text-align: center;
+    font-size: clamp(10px, 1.3vw, 13px); color: var(--muted);
+  }
+  .cell .badge {
+    position: absolute; right: 8px; bottom: 8px; display: none;
+    background: #fff; color: #111; border-radius: 2px; padding: 0 3px; font-size: 12px; line-height: 16px;
+  }
+
+  .cell.normal { background: linear-gradient(160deg, var(--normal-1), var(--normal-2)); }
+  .cell.legend { background: linear-gradient(160deg, var(--leg-1), var(--leg-2)); }
+  .cell.normal .icon, .cell.legend .icon { color: inherit; }
+  .cell.adj::before { border-color: var(--adj); border-width: 3px; }
+  .cell.adj .badge { display: block; }
+  .cell.safe { opacity: .35; }
+  .cell.must::before { border: 3px solid var(--adj); }
+  .cell.must .icon { color: var(--adj); }
+  .cell.best {
+    box-shadow: 0 0 0 3px var(--hint), 0 0 26px rgba(127, 227, 255, .75);
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  .cell.best .pct { color: var(--hint); }
+  @keyframes pulse {
+    50% { box-shadow: 0 0 0 3px var(--hint), 0 0 8px rgba(127, 227, 255, .3); }
+  }
+
+  /* 4 варианта при наведении */
+  .quad {
+    position: absolute; inset: 0; border-radius: 4px; overflow: hidden;
+    display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 2px;
+    background: rgba(10, 15, 51, .9);
+    opacity: 0; transition: opacity .12s; z-index: 2;
+  }
+  .cell:hover .quad { opacity: 1; }
+  .cell:hover { opacity: 1; }
+  .q {
+    position: relative; display: flex; align-items: center; justify-content: center;
+    font-size: clamp(12px, 1.8vw, 20px); filter: saturate(.8) brightness(.85);
+    transition: filter .1s;
+  }
+  .q:hover { filter: none; outline: 2px solid #fff; outline-offset: -2px; }
+  .q.n { background: linear-gradient(160deg, var(--normal-1), var(--normal-2)); }
+  .q.l { background: linear-gradient(160deg, var(--leg-1), var(--leg-2)); }
+  .q.a::after {
+    content: ""; position: absolute; inset: 3px; border: 2px dashed var(--adj); border-radius: 2px;
+  }
+  .q.current { filter: none; box-shadow: inset 0 0 0 3px var(--hint); }
+
+  .footer { margin-top: 14px; font-size: 13px; color: var(--muted); text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <h1>Лотерея<small>калькулятор</small></h1>
+
+    <div class="divider" id="findTitle">Найдите 4 легендарные награды</div>
+    <div class="slots" id="slots"></div>
+
+    <div class="bars">
+      <div class="bar"><span>Ожидаемо нажатий</span><b id="expClicks">—</b></div>
+      <div class="bar"><span>Возможных расстановок</span><b id="variants">—</b></div>
+      <div class="bar"><span>Точно пустых клеток</span><b id="safeCnt">—</b></div>
+    </div>
+
+    <div class="buttons">
+      <button id="undo" title="Ctrl+Z">↶ Отменить</button>
+      <button id="reset">Сбросить</button>
+    </div>
+
+    <div class="help">
+      <div class="row">
+        <div class="mini">
+          <span class="q n">💩</span><span class="q n a">💩</span>
+          <span class="q l">🎁</span><span class="q l a">🎁</span>
+        </div>
+        <div>Наведите на клетку и выберите, что открылось в лотерее. Верх — обычная, низ — легендарная. Справа — с оранжевой рамкой (рядом легендарка).</div>
+      </div>
+      <div class="row"><span style="width:30px;text-align:center">🖱️</span><div>Повторный клик по выбранному варианту или ПКМ — закрыть клетку.</div></div>
+      <div class="row"><span style="width:30px;height:30px;flex:none;border-radius:3px;box-shadow:0 0 0 2px var(--hint),0 0 10px var(--hint)"></span><div>Подсказка: что нажать в лотерее следующим. % — шанс легендарки.</div></div>
+    </div>
+
+    <details>
+      <summary>Настройки поля</summary>
+      <div class="settings">
+        <label>Столбцов <input id="cols" type="number" min="1" max="12" value="6"></label>
+        <label>Строк <input id="rows" type="number" min="1" max="12" value="5"></label>
+        <label>Легендарных <input id="legs" type="number" min="1" max="10" value="4"></label>
+        <button id="apply">Применить</button>
+      </div>
+    </details>
+  </aside>
+
+  <main class="board-wrap">
+    <div class="divider advice" id="advice">…</div>
+    <div id="grid" class="grid"></div>
+    <div class="divider footer" id="status"></div>
+  </main>
+</div>
+
+<script>
+// Solver core (to be embedded in lottery.html)
+function createSolver(n, neighbors, configs, opts) {
+  opts = opts || {};
+  const m = configs.length;
+  const out = new Uint8Array(m * n);
+  const isLeg = new Uint8Array(n);
+  for (let k = 0; k < m; k++) {
+    isLeg.fill(0);
+    for (const p of configs[k]) isLeg[p] = 1;
+    for (let c = 0; c < n; c++) {
+      let adj = 0;
+      for (const j of neighbors[c]) if (isLeg[j]) { adj = 1; break; }
+      out[k * n + c] = isLeg[c] * 2 + adj;
+    }
+  }
+  const EXACT = opts.exact || 12;
+  const H_A = opts.hA != null ? opts.hA : 0.36, H_B = opts.hB != null ? opts.hB : 1.3;
+  let deadline = Infinity;
+  const memo = new Map();
+  let nodes = 0;
+
+  function h(S) {
+    if (S.length <= 1) return 0;
+    const l = Math.log2(S.length);
+    return Math.min(0.6 * l, H_B + H_A * l);
+  }
+
+  // split S by outcome of cell c -> array of 4 arrays
+  function split(S, c) {
+    const b = [[], [], [], []];
+    for (const k of S) b[out[k * n + c]].push(k);
+    return b;
+  }
+
+  // returns {legCnt, informative} per cell
+  function stats(S) {
+    const cnt = new Int32Array(n * 4);
+    for (const k of S) {
+      const base = k * n;
+      for (let c = 0; c < n; c++) cnt[c * 4 + out[base + c]]++;
+    }
+    return cnt;
+  }
+
+  function V(S, depth) {
+    nodes++;
+    if (S.length <= 1) return 0;
+    if ((nodes & 1023) === 0 && Date.now() > deadline) throw 'timeout';
+    const exact = S.length <= EXACT;
+    let key;
+    if (exact) {
+      key = S.join(',');
+      const v = memo.get(key);
+      if (v !== undefined) return v;
+    } else if (depth <= 0) return h(S);
+    const r = best(S, exact ? 99 : depth).value;
+    if (exact) memo.set(key, r);
+    return r;
+  }
+
+  // best action at S
+  function best(S, depth) {
+    const L = S.length;
+    const cnt = stats(S);
+    const cand = [];
+    for (let c = 0; c < n; c++) {
+      const a = cnt[c * 4], b = cnt[c * 4 + 1], d = cnt[c * 4 + 2], e = cnt[c * 4 + 3];
+      const kinds = (a > 0) + (b > 0) + (d > 0) + (e > 0);
+      const pNorm = (a + b) / L;
+      if (kinds <= 1) continue; // no information
+      if (pNorm === 0) {
+        // certain legend with info: always optimal to take
+        const parts = split(S, c);
+        let v = 0;
+        for (const p of parts) if (p.length) v += p.length / L * V(p, depth);
+        return { cell: c, value: v };
+      }
+      cand.push({ c, pNorm });
+    }
+    cand.sort((x, y) => x.pNorm - y.pNorm);
+    let bestV = Infinity, bestC = -1;
+    for (const { c, pNorm } of cand) {
+      if (pNorm >= bestV) break;
+      const parts = split(S, c);
+      let v = pNorm;
+      for (const p of parts) {
+        if (!p.length) continue;
+        v += p.length / L * V(p, depth - 1);
+        if (v >= bestV) break;
+      }
+      if (v < bestV - 1e-12) { bestV = v; bestC = c; }
+    }
+    return { cell: bestC, value: bestV === Infinity ? 0 : bestV };
+  }
+
+  // Top-level: iterative deepening within timeMs. Returns per-cell values.
+  function analyzeTop(timeMs) {
+    const S = [];
+    for (let k = 0; k < m; k++) S.push(k);
+    const cnt = stats(S);
+    const cells = [];
+    for (let c = 0; c < n; c++) {
+      const a = cnt[c * 4], b = cnt[c * 4 + 1], d = cnt[c * 4 + 2], e = cnt[c * 4 + 3];
+      const pNorm = (a + b) / m;
+      const kinds = (a > 0) + (b > 0) + (d > 0) + (e > 0);
+      cells.push({ cell: c, pLeg: 1 - pNorm, informative: kinds > 1, value: null });
+    }
+    deadline = Date.now() + (timeMs || 400);
+    let depth = 0, done = null;
+    try {
+      for (depth = 1; depth <= 30; depth++) {
+        const vals = cells.map(x => {
+          if (!x.informative) return null;
+          const parts = split(S, x.cell);
+          let v = 1 - x.pLeg;
+          for (const p of parts) if (p.length) v += p.length / m * V(p, depth - 1);
+          return v;
+        });
+        done = { vals, depth };
+        if (m <= EXACT) break;
+      }
+    } catch (e) { if (e !== 'timeout') throw e; }
+    deadline = Infinity;
+    if (!done) {
+      done = { depth: 0, vals: cells.map(x => {
+        if (!x.informative) return null;
+        let v = 1 - x.pLeg;
+        for (const p of split(S, x.cell)) if (p.length) v += p.length / m * h(p);
+        return v;
+      }) };
+    }
+    cells.forEach((x, i) => x.value = done.vals[i]);
+    return { res: cells, depth: done.depth };
+  }
+
+  return { V, best, analyzeTop, out, m, get nodes() { return nodes; } };
+}
+
+
+// Состояния клетки
+const CLOSED = 0, NORMAL = 1, ORANGE = 2, LEGEND = 3, LEGEND_O = 4;
+const isLegState = s => s === LEGEND || s === LEGEND_O;
+const isOrangeState = s => s === ORANGE || s === LEGEND_O;
+const QUADS = [
+  { v: NORMAL,   cls: 'n',   icon: '💩', title: 'Обычная, рядом нет легендарки' },
+  { v: ORANGE,   cls: 'n a', icon: '💩', title: 'Обычная, рядом есть легендарка' },
+  { v: LEGEND,   cls: 'l',   icon: '🎁', title: 'Легендарная, рядом нет другой легендарки' },
+  { v: LEGEND_O, cls: 'l a', icon: '🎁', title: 'Легендарная, рядом есть другая легендарка' },
+];
+
+let COLS = 6, ROWS = 5, LEGS = 4;
+let state = [], history = [], neighbors = [];
+
+const $ = id => document.getElementById(id);
+const gridEl = $('grid'), adviceEl = $('advice'), statusEl = $('status');
+
+function init() {
+  const n = COLS * ROWS;
+  state = new Array(n).fill(CLOSED);
+  history = [];
+  neighbors = [];
+  for (let i = 0; i < n; i++) {
+    const r = Math.floor(i / COLS), c = i % COLS, nb = [];
+    if (r > 0) nb.push(i - COLS);
+    if (r < ROWS - 1) nb.push(i + COLS);
+    if (c > 0) nb.push(i - 1);
+    if (c < COLS - 1) nb.push(i + 1);
+    neighbors.push(nb);
+  }
+  gridEl.style.gridTemplateColumns = `repeat(${COLS}, 1fr)`;
+  gridEl.innerHTML = '';
+  for (let i = 0; i < n; i++) {
+    const el = document.createElement('div');
+    el.className = 'cell';
+    el.innerHTML = '<div class="icon"></div><div class="pct"></div><div class="badge">🔥</div><div class="quad">' +
+      QUADS.map((q, k) => `<div class="q ${q.cls}" data-k="${k}" title="${q.title}">${q.icon}</div>`).join('') + '</div>';
+    el.querySelectorAll('.q').forEach(q => q.addEventListener('click', e => {
+      e.stopPropagation();
+      setCell(i, QUADS[+q.dataset.k].v);
+    }));
+    el.addEventListener('contextmenu', e => { e.preventDefault(); if (state[i] !== CLOSED) setCell(i, CLOSED); });
+    gridEl.appendChild(el);
+  }
+  $('findTitle').textContent = `Найдите ${LEGS} ${plural(LEGS, 'легендарную награду', 'легендарные награды', 'легендарных наград')}`;
+  update();
+}
+
+function plural(n, one, few, many) {
+  const m10 = n % 10, m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return one;
+  if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) return few;
+  return many;
+}
+
+function setCell(i, v) {
+  history.push(state.slice());
+  state[i] = state[i] === v ? CLOSED : v;
+  update();
+}
+
+function undo() {
+  if (!history.length) return;
+  state = history.pop();
+  update();
+}
+
+// Перебор всех расстановок легендарок, совместимых с открытыми клетками
+function analyze() {
+  const n = state.length;
+  const known = [], unknown = [];
+  for (let i = 0; i < n; i++) {
+    if (isLegState(state[i])) known.push(i);
+    else if (state[i] === CLOSED) unknown.push(i);
+  }
+  const need = LEGS - known.length;
+  const legCount = new Array(n).fill(0);
+  const configs = [];
+  if (need < 0 || need > unknown.length) return { total: 0, legCount, configs };
+
+  const isLeg = new Uint8Array(n);
+  for (const k of known) isLeg[k] = 1;
+  const opened = [];
+  for (let i = 0; i < n; i++) if (state[i] !== CLOSED) opened.push(i);
+
+  const pick = [];
+  function check() {
+    for (const i of opened) {
+      let adj = false;
+      for (const j of neighbors[i]) if (isLeg[j]) { adj = true; break; }
+      if (adj !== isOrangeState(state[i])) return false;
+    }
+    return true;
+  }
+  function rec(start, left) {
+    if (left === 0) {
+      if (check()) {
+        configs.push(known.concat(pick));
+        for (const p of pick) legCount[p]++;
+      }
+      return;
+    }
+    for (let k = start; k <= unknown.length - left; k++) {
+      const c = unknown[k];
+      isLeg[c] = 1; pick.push(c);
+      rec(k + 1, left - 1);
+      isLeg[c] = 0; pick.pop();
+    }
+  }
+  rec(0, need);
+  return { total: configs.length, legCount, configs };
+}
+
+function update() {
+  const { total, legCount, configs } = analyze();
+  const cells = gridEl.children;
+  let safe = 0, must = 0, closed = 0;
+  const knownLegs = state.filter(isLegState).length;
+
+  for (let i = 0; i < state.length; i++) {
+    const el = cells[i], s = state[i];
+    const icon = el.querySelector('.icon'), pct = el.querySelector('.pct');
+    el.className = 'cell';
+    pct.textContent = '';
+    el.querySelectorAll('.q').forEach(q => q.classList.toggle('current', QUADS[+q.dataset.k].v === s));
+    if (s === NORMAL || s === ORANGE) {
+      el.classList.add('normal'); icon.textContent = '💩';
+    } else if (isLegState(s)) {
+      el.classList.add('legend'); icon.textContent = '🎁';
+    } else {
+      closed++;
+      icon.textContent = '?';
+      if (total > 0) {
+        if (legCount[i] === 0) { el.classList.add('safe'); icon.textContent = '✕'; safe++; }
+        else if (legCount[i] === total) { el.classList.add('must'); icon.textContent = '🎁'; pct.textContent = '100%'; must++; }
+        else pct.textContent = Math.round(100 * legCount[i] / total) + '%';
+      }
+    }
+    if (isOrangeState(s)) el.classList.add('adj');
+  }
+
+  // слоты найденных легендарок
+  const slots = [];
+  for (let k = 0; k < LEGS; k++) {
+    slots.push(k < knownLegs ? '<div class="slot found">🎁</div>' : '<div class="slot">?</div>');
+  }
+  $('slots').innerHTML = slots.join('<span class="dash"></span>');
+
+  $('variants').textContent = total || '—';
+  $('safeCnt').textContent = total ? safe : '—';
+  $('expClicks').textContent = '—';
+
+  if (total === 0) {
+    adviceEl.className = 'divider advice err';
+    adviceEl.textContent = knownLegs > LEGS
+      ? `Отмечено ${knownLegs} легендарок, а на поле всего ${LEGS}`
+      : 'Противоречие: проверьте отметки';
+  }
+  statusEl.textContent = `Открыто клеток: ${state.length - closed} · найдено легендарок: ${knownLegs} из ${LEGS}`;
+  runStrategy(total, configs, knownLegs);
+}
+
+// ---------- Стратегия ----------
+let worker = null, reqId = 0;
+
+function runStrategy(total, configs, knownLegs) {
+  reqId++;
+  if (worker) { worker.terminate(); worker = null; }
+  if (total === 0) return;
+  adviceEl.className = 'divider advice';
+  if (knownLegs >= LEGS) { adviceEl.textContent = '🎉 Все легендарные награды найдены'; $('expClicks').textContent = '0'; return; }
+  const n = state.length;
+  // гарантированная легендарка — жмём её сразу (её всё равно нужно открыть)
+  for (let i = 0; i < n; i++) {
+    if (state[i] === CLOSED && configs.every(cf => cf.includes(i))) {
+      $('expClicks').textContent = total === 1 ? String(LEGS - knownLegs) : '…';
+      showAdvice(i, 'Откройте подсвеченную: там точно легендарка');
+      if (total === 1) return;
+      break;
+    }
+  }
+  const hasMust = gridEl.querySelector('.cell.best');
+  if (!hasMust) adviceEl.textContent = 'Считаю…';
+  const id = reqId;
+  const msg = { n, neighbors, configs, time: 700 };
+  const done = r => { if (id === reqId) applyStrategy(r, knownLegs, !!hasMust); };
+  try {
+    const src = createSolver.toString() +
+      ';\nonmessage = e => { const d = e.data; const s = createSolver(d.n, d.neighbors, d.configs); postMessage(s.analyzeTop(d.time)); };';
+    worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+    worker.onmessage = e => done(e.data);
+    worker.onerror = ev => { ev.preventDefault(); worker = null; setTimeout(() => done(createSolver(n, neighbors, configs).analyzeTop(msg.time)), 0); };
+    worker.postMessage(msg);
+  } catch (err) {
+    setTimeout(() => done(createSolver(n, neighbors, configs).analyzeTop(msg.time)), 0);
+  }
+}
+
+function applyStrategy(r, knownLegs, mustShown) {
+  let best = null;
+  for (const x of r.res) {
+    if (state[x.cell] !== CLOSED || x.value === null) continue;
+    if (!best || x.value < best.value - 1e-9 ||
+        (Math.abs(x.value - best.value) < 1e-9 && x.pLeg > best.pLeg)) best = x;
+  }
+  const left = LEGS - knownLegs;
+  if (!best) { if (!mustShown) adviceEl.textContent = 'Нет полезных ходов'; return; }
+  // если подсвечена гарантированная легендарка — её value = best.value (она бесплатна)
+  $('expClicks').textContent = '≈ ' + (best.value + left).toFixed(1).replace('.', ',');
+  if (mustShown) return;
+  showAdvice(best.cell, `Откройте подсвеченную ячейку · шанс легендарки ${Math.round(best.pLeg * 100)}%`);
+}
+
+function showAdvice(cell, text) {
+  gridEl.children[cell].classList.add('best');
+  adviceEl.textContent = text;
+}
+
+$('undo').onclick = undo;
+$('reset').onclick = () => { if (state.some(s => s !== CLOSED)) { history.push(state.slice()); state.fill(CLOSED); update(); } };
+$('apply').onclick = () => {
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v | 0));
+  COLS = clamp(+$('cols').value, 1, 12);
+  ROWS = clamp(+$('rows').value, 1, 12);
+  LEGS = clamp(+$('legs').value, 1, COLS * ROWS);
+  init();
+};
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); undo(); }
+});
+
+init();
+</script>
+</body>
+</html>

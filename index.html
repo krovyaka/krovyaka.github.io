@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>krovyaka — приложения</title>
+<meta name="description" content="Личные приложения: спортивный чек-лист и калькулятор лотереи.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f766e'/%3E%3Ctext x='32' y='44' font-size='36' font-family='system-ui,sans-serif' font-weight='700' text-anchor='middle' fill='%23fff'%3Ek%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg-1: #0b1220;
+    --bg-2: #101b33;
+    --card: rgba(255, 255, 255, .055);
+    --card-hover: rgba(255, 255, 255, .09);
+    --line: rgba(255, 255, 255, .11);
+    --text: #eef2ff;
+    --muted: #9aa7c7;
+    --accent: #5eead4;
+    --accent-2: #818cf8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    color: var(--text);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background:
+      radial-gradient(900px 500px at 15% -10%, rgba(94, 234, 212, .16), transparent 60%),
+      radial-gradient(800px 500px at 95% 0%, rgba(129, 140, 248, .18), transparent 55%),
+      linear-gradient(160deg, var(--bg-2), var(--bg-1) 55%);
+    background-color: var(--bg-1);
+    display: flex;
+    flex-direction: column;
+  }
+  .wrap {
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 64px 20px 40px;
+    flex: 1;
+  }
+  header { margin-bottom: 40px; }
+  .eyebrow {
+    display: inline-block;
+    font-size: 13px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+  h1 {
+    margin: 0 0 10px;
+    font-size: clamp(32px, 5vw, 48px);
+    line-height: 1.1;
+    letter-spacing: -.02em;
+  }
+  .lead {
+    margin: 0;
+    max-width: 560px;
+    color: var(--muted);
+    font-size: 17px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+  }
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 26px 24px 22px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--card);
+    color: inherit;
+    text-decoration: none;
+    transition: transform .18s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease;
+    overflow: hidden;
+  }
+  .card::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    opacity: .75;
+  }
+  .card:hover, .card:focus-visible {
+    transform: translateY(-3px);
+    background: var(--card-hover);
+    border-color: rgba(94, 234, 212, .45);
+    box-shadow: 0 18px 40px -22px rgba(0, 0, 0, .8);
+    outline: none;
+  }
+  .icon {
+    width: 52px;
+    height: 52px;
+    display: grid;
+    place-items: center;
+    border-radius: 14px;
+    background: rgba(94, 234, 212, .12);
+    color: var(--accent);
+  }
+  .icon svg { width: 28px; height: 28px; }
+  .card h2 {
+    margin: 0;
+    font-size: 22px;
+    letter-spacing: -.01em;
+  }
+  .card p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  .meta {
+    margin-top: auto;
+    padding-top: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 14px;
+  }
+  .path {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    color: var(--muted);
+    background: rgba(255, 255, 255, .06);
+    border: 1px solid var(--line);
+    padding: 3px 8px;
+    border-radius: 8px;
+  }
+  .open {
+    color: var(--accent);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  footer {
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 18px 20px 28px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  footer a { color: var(--muted); }
+  @media (prefers-reduced-motion: reduce) {
+    .card { transition: none; }
+    .card:hover, .card:focus-visible { transform: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <span class="eyebrow">krovyaka.github.io</span>
+      <h1>Мои приложения</h1>
+      <p class="lead">Небольшие личные инструменты, которые работают прямо в браузере. Выберите приложение, чтобы открыть его.</p>
+    </header>
+
+    <main class="grid">
+      <a class="card" href="sport-reminder/">
+        <span class="icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+            <rect x="4" y="7" width="16" height="13" rx="2"/>
+            <path d="M9 12h6"/><path d="M9 16h4"/>
+          </svg>
+        </span>
+        <h2>Сумка на тренировку</h2>
+        <p>Чек-лист сборов в зал и бассейн: этапы, что взять, что не забыть. Отметки сохраняются в браузере.</p>
+        <span class="meta">
+          <span class="path">/sport-reminder/</span>
+          <span class="open">Открыть →</span>
+        </span>
+      </a>
+
+      <a class="card" href="snowflake-calc/">
+        <span class="icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v20"/><path d="M3.5 6.5l17 11"/><path d="M20.5 6.5l-17 11"/>
+            <path d="M12 5l-2.5-2.5M12 5l2.5-2.5M12 19l-2.5 2.5M12 19l2.5 2.5"/>
+          </svg>
+        </span>
+        <h2>Калькулятор лотереи</h2>
+        <p>Помощник для поля с легендарными наградами: подсказывает вероятности клеток и оценивает оптимальные ходы.</p>
+        <span class="meta">
+          <span class="path">/snowflake-calc/</span>
+          <span class="open">Открыть →</span>
+        </span>
+      </a>
+    </main>
+  </div>
+
+  <footer>
+    <span>krovyaka · <a href="https://github.com/krovyaka">GitHub</a></span>
+  </footer>
+</body>
+</html>
