@@ -940,15 +940,17 @@
 
   function normalizeState(raw) {
     var s = raw && typeof raw === 'object' ? raw : {};
+    var month = isValidMonth(s.month) ? s.month : nowMonth();
     function arr(v) { return Array.isArray(v) ? v : []; }
+    // Разовые записи без месяца (старые данные) относим к месяцу состояния, чтобы они не пропадали.
+    function normPeriodItem(x) {
+      var period = x.period === 'once' ? 'once' : 'monthly';
+      return { id: x.id || uid(), name: String(x.name || ''), amount: num(x.amount), period: period, month: period === 'once' ? (isValidMonth(x.month) ? x.month : month) : '' };
+    }
     return {
-      month: isValidMonth(s.month) ? s.month : nowMonth(),
-      incomes: arr(s.incomes).map(function (x) {
-        return { id: x.id || uid(), name: String(x.name || ''), amount: num(x.amount), period: x.period === 'once' ? 'once' : 'monthly', month: isValidMonth(x.month) ? x.month : '' };
-      }),
-      expenses: arr(s.expenses).map(function (x) {
-        return { id: x.id || uid(), name: String(x.name || ''), amount: num(x.amount), period: x.period === 'once' ? 'once' : 'monthly', month: isValidMonth(x.month) ? x.month : '' };
-      }),
+      month: month,
+      incomes: arr(s.incomes).map(normPeriodItem),
+      expenses: arr(s.expenses).map(normPeriodItem),
       transactions: arr(s.transactions).map(function (x) {
         return { id: x.id || uid(), date: /^\d{4}-\d{2}-\d{2}$/.test(x.date || '') ? x.date : todayStr(), category: String(x.category || 'Другое'), amount: num(x.amount), comment: String(x.comment || '') };
       }),
@@ -1000,6 +1002,7 @@
   // Экспорт для автотестов (node): не мешает работе в браузере.
   var api = {
     calcMonth: calcMonth, goalInfo: goalInfo, goalPlan: goalPlan, distributeRemaining: distributeRemaining,
+    isActiveInMonth: isActiveInMonth, incomeForMonth: incomeForMonth, regularForMonth: regularForMonth,
     exampleState: exampleState, emptyState: emptyState, normalizeState: normalizeState,
     serializeState: serializeState, parseImportedState: parseImportedState,
     CATEGORIES: CATEGORIES, parseQuickTxLine: parseQuickTxLine, parseQuickTxLines: parseQuickTxLines, parseAmountToken: parseAmountToken,
@@ -1061,9 +1064,10 @@
   function renderIncomeExpense() {
     var ym = state.month;
     function renderList(kind, listEl) {
-      var items = state[kind];
+      // Ежемесячные — во всех месяцах; разовые — только в своём месяце.
+      var items = state[kind].filter(function (it) { return isActiveInMonth(it, ym); });
       if (!items.length) {
-        listEl.innerHTML = '<li class="empty">Пока ничего не добавлено.</li>';
+        listEl.innerHTML = '<li class="empty">' + (state[kind].length ? 'В этом месяце таких записей нет.' : 'Пока ничего не добавлено.') + '</li>';
         return;
       }
       listEl.innerHTML = items.map(function (it) {
