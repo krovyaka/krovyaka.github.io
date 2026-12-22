@@ -82,6 +82,30 @@
   }
   .tool-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 
+  .data-panel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid var(--line);
+    background: var(--card-2);
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin: 0 0 18px;
+  }
+  .data-panel .data-title { font-size: 13px; color: var(--muted); margin-right: auto; }
+  .data-panel .data-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .data-panel .btn { display: inline-flex; align-items: center; gap: 6px; }
+  .data-msg { flex-basis: 100%; font-size: 13px; min-height: 0; }
+  .data-msg:empty { display: none; }
+  .data-msg.ok { color: var(--accent); }
+  .data-msg.err { color: var(--danger); }
+  @media (max-width: 520px) {
+    .data-panel .data-title { flex-basis: 100%; margin-right: 0; }
+    .data-panel .data-btns { width: 100%; }
+    .data-panel .data-btns .btn { flex: 1; justify-content: center; }
+  }
+
   button, input, select { font: inherit; }
   .btn {
     border: 1px solid var(--line);
@@ -298,6 +322,16 @@
       <button type="button" class="btn danger" id="clearBtn">Очистить всё</button>
     </div>
   </div>
+
+  <section class="data-panel" aria-label="Экспорт и импорт данных">
+    <span class="data-title">Резервная копия данных (файл JSON)</span>
+    <div class="data-btns">
+      <button type="button" class="btn" id="exportBtn" title="Скачать все введённые данные в JSON-файл">⬇ Экспорт</button>
+      <button type="button" class="btn" id="importBtn" title="Загрузить данные из JSON-файла">⬆ Импорт</button>
+      <input type="file" id="importFile" class="hidden" accept=".json,application/json" aria-label="Выберите JSON-файл с данными">
+    </div>
+    <div class="data-msg" id="dataMsg" role="status" aria-live="polite"></div>
+  </section>
 
   <section class="summary" aria-label="Сводка за месяц">
     <div class="stat">
@@ -656,10 +690,50 @@
     };
   }
 
+  // Сериализация состояния для экспорта в файл (стабильный читаемый JSON).
+  function serializeState(s) {
+    return JSON.stringify(normalizeState(s), null, 2) + '\n';
+  }
+
+  // Разбор и строгая проверка импортируемого JSON. Бросает Error с понятным текстом.
+  // Возвращает нормализованное состояние; исходные данные не трогает.
+  function parseImportedState(text) {
+    if (typeof text !== 'string' || !text.trim()) throw new Error('Файл пустой.');
+    var raw;
+    try {
+      raw = JSON.parse(text);
+    } catch (e) {
+      throw new Error('Файл не является корректным JSON.');
+    }
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      throw new Error('Неверный формат: ожидается объект с данными бюджета.');
+    }
+    var listKeys = ['incomes', 'expenses', 'transactions', 'goals'];
+    var present = 0;
+    for (var i = 0; i < listKeys.length; i++) {
+      var k = listKeys[i];
+      if (!(k in raw)) continue;
+      if (!Array.isArray(raw[k])) throw new Error('Неверный формат: поле «' + k + '» должно быть списком.');
+      present++;
+      for (var j = 0; j < raw[k].length; j++) {
+        var item = raw[k][j];
+        if (!item || typeof item !== 'object' || Array.isArray(item)) {
+          throw new Error('Неверный формат: элемент списка «' + k + '» должен быть объектом.');
+        }
+      }
+    }
+    if (!present) throw new Error('В файле нет данных бюджета (доходов, расходов, трат или целей).');
+    if ('month' in raw && raw.month !== '' && !isValidMonth(raw.month)) {
+      throw new Error('Неверный формат: поле «month» должно быть в виде ГГГГ-ММ.');
+    }
+    return normalizeState(raw);
+  }
+
   // Экспорт для автотестов (node): не мешает работе в браузере.
   var api = {
     calcMonth: calcMonth, goalInfo: goalInfo, distributeRemaining: distributeRemaining,
     exampleState: exampleState, emptyState: emptyState, normalizeState: normalizeState,
+    serializeState: serializeState, parseImportedState: parseImportedState,
     addMonths: addMonths, monthsDiff: monthsDiff, monthLabel: monthLabel, formatMoney: formatMoney
   };
   if (typeof window !== 'undefined') window.BudgetCalc = api;
@@ -882,6 +956,7 @@
 
   function init() {
     ['monthPicker', 'prevMonth', 'nextMonth', 'seedBtn', 'clearBtn',
+      'exportBtn', 'importBtn', 'importFile', 'dataMsg',
       'sumIncome', 'sumIncomeSub', 'sumRegular', 'sumTx', 'sumTxSub', 'sumRemain', 'sumRemainSub', 'cardRemain',
       'sumSaved', 'sumSavedSub', 'incomeTotal', 'expenseTotal', 'txTotal', 'txMonthLabel', 'goalPlanTotal', 'goalEmpty',
       'incomeList', 'expenseList', 'txList', 'goalList', 'distributeBtn',
@@ -924,6 +999,59 @@
       save();
       resetForm('income'); resetForm('expense'); resetForm('tx'); resetForm('goal');
       render();
+    });
+
+    function showDataMsg(text, kind) {
+      els.dataMsg.textContent = text;
+      els.dataMsg.className = 'data-msg' + (kind ? ' ' + kind : '');
+    }
+
+    els.exportBtn.addEventListener('click', function () {
+      try {
+        var json = serializeState(state);
+        var blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'budget-' + todayStr() + '.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        showDataMsg('Данные выгружены в файл ' + a.download + '.', 'ok');
+      } catch (e) {
+        showDataMsg('Не удалось выгрузить данные: ' + (e && e.message ? e.message : 'ошибка браузера') + '.', 'err');
+      }
+    });
+
+    els.importBtn.addEventListener('click', function () {
+      els.importFile.value = '';
+      els.importFile.click();
+    });
+
+    els.importFile.addEventListener('change', function () {
+      var file = this.files && this.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        var next;
+        try {
+          next = parseImportedState(String(reader.result || ''));
+        } catch (e) {
+          showDataMsg('Импорт не выполнен: ' + (e && e.message ? e.message : 'неверный файл') + ' Текущие данные сохранены.', 'err');
+          return;
+        }
+        state = next;
+        save();
+        resetForm('income'); resetForm('expense'); resetForm('tx'); resetForm('goal');
+        render();
+        showDataMsg('Импорт выполнен: доходов ' + state.incomes.length + ', обязательных расходов ' + state.expenses.length +
+          ', трат ' + state.transactions.length + ', целей ' + state.goals.length + '.', 'ok');
+      };
+      reader.onerror = function () {
+        showDataMsg('Импорт не выполнен: не удалось прочитать файл. Текущие данные сохранены.', 'err');
+      };
+      reader.readAsText(file);
     });
 
     // Показ поля «месяц» для разовых доходов/расходов
