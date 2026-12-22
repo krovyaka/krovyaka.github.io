@@ -1,0 +1,1058 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Бюджет и цели — krovyaka</title>
+<meta name="description" content="Простой учёт доходов и расходов: сколько остаётся в месяц, траты по категориям и долгосрочные цели накопления.">
+<meta name="theme-color" content="#0b1220">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f766e'/%3E%3Ctext x='32' y='44' font-size='34' font-family='system-ui,sans-serif' font-weight='700' text-anchor='middle' fill='%23fff'%3E%E2%82%BD%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg-1: #0b1220;
+    --bg-2: #101b33;
+    --card: rgba(255, 255, 255, .055);
+    --card-2: rgba(255, 255, 255, .035);
+    --line: rgba(255, 255, 255, .11);
+    --text: #eef2ff;
+    --muted: #9aa7c7;
+    --accent: #5eead4;
+    --accent-2: #818cf8;
+    --warn: #fbbf24;
+    --danger: #f87171;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    color: var(--text);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background:
+      radial-gradient(900px 500px at 15% -10%, rgba(94, 234, 212, .16), transparent 60%),
+      radial-gradient(800px 500px at 95% 0%, rgba(129, 140, 248, .18), transparent 55%),
+      linear-gradient(160deg, var(--bg-2), var(--bg-1) 55%);
+    background-color: var(--bg-1);
+    display: flex;
+    flex-direction: column;
+    -webkit-text-size-adjust: 100%;
+  }
+  .wrap {
+    width: 100%;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 36px 16px 24px;
+    flex: 1;
+  }
+  header.top { margin-bottom: 22px; }
+  .eyebrow {
+    display: inline-block;
+    font-size: 12px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  h1 {
+    margin: 0 0 8px;
+    font-size: clamp(28px, 5vw, 40px);
+    line-height: 1.1;
+    letter-spacing: -.02em;
+  }
+  .lead { margin: 0; color: var(--muted); font-size: 15px; max-width: 620px; }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 18px 0;
+  }
+  .month-nav { display: flex; align-items: center; gap: 8px; }
+  .month-nav button {
+    width: 36px; height: 36px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--card); color: var(--text);
+    font-size: 18px; cursor: pointer; line-height: 1;
+  }
+  .month-nav button:hover { background: rgba(255, 255, 255, .1); }
+  .month-nav input[type=month] {
+    height: 36px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--card); color: var(--text); padding: 0 10px;
+    font: inherit; font-size: 14px; color-scheme: dark;
+  }
+  .tool-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  button, input, select { font: inherit; }
+  .btn {
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--text);
+    padding: 8px 13px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background .15s ease, border-color .15s ease;
+  }
+  .btn:hover { background: rgba(255, 255, 255, .1); }
+  .btn.primary {
+    background: linear-gradient(135deg, rgba(94, 234, 212, .22), rgba(129, 140, 248, .22));
+    border-color: rgba(94, 234, 212, .45);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .btn.primary:hover { background: linear-gradient(135deg, rgba(94, 234, 212, .32), rgba(129, 140, 248, .32)); }
+  .btn.danger { color: var(--danger); }
+  .btn.sm { padding: 5px 9px; font-size: 13px; border-radius: 8px; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .stat {
+    border: 1px solid var(--line);
+    background: var(--card);
+    border-radius: 14px;
+    padding: 13px 14px;
+    min-width: 0;
+  }
+  .stat .label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+  .stat .value { font-size: clamp(18px, 2.4vw, 23px); font-weight: 700; letter-spacing: -.01em; word-break: break-word; }
+  .stat .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .stat.main {
+    border-color: rgba(94, 234, 212, .4);
+    background: linear-gradient(150deg, rgba(94, 234, 212, .13), rgba(129, 140, 248, .1));
+  }
+  .stat.main .value { color: var(--accent); }
+  .stat.main.neg .value { color: var(--danger); }
+  .pos { color: var(--accent); }
+  .neg { color: var(--danger); }
+
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+
+  .panel {
+    border: 1px solid var(--line);
+    background: var(--card-2);
+    border-radius: 16px;
+    padding: 16px 14px;
+    margin-bottom: 14px;
+    min-width: 0;
+  }
+  .panel h2 {
+    margin: 0 0 12px;
+    font-size: 18px;
+    letter-spacing: -.01em;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .panel h2 .hint { font-size: 12px; color: var(--muted); font-weight: 400; }
+  .panel h2 .title { display: inline-flex; align-items: center; gap: 8px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; }
+  .dot.blue { background: var(--accent-2); }
+  .dot.warn { background: var(--warn); }
+  .dot.pink { background: #f472b6; }
+
+  form.add {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr 1fr auto;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  form.add.tx { grid-template-columns: 1fr 1.2fr 1fr 1.4fr auto; }
+  form.add.goal { grid-template-columns: 1.4fr 1fr 1fr 1fr auto; }
+  @media (max-width: 640px) {
+    form.add, form.add.tx, form.add.goal { grid-template-columns: 1fr 1fr; }
+    form.add .wide, form.add.tx .wide, form.add.goal .wide { grid-column: 1 / -1; }
+    form.add .actions { grid-column: 1 / -1; display: flex; gap: 8px; }
+    form.add .actions .btn { flex: 1; }
+  }
+  .field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .field label { font-size: 11px; color: var(--muted); padding-left: 2px; }
+  input[type=text], input[type=number], input[type=date], input[type=month], select {
+    width: 100%;
+    min-width: 0;
+    height: 38px;
+    padding: 0 10px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, .05);
+    color: var(--text);
+    font-size: 14px;
+    color-scheme: dark;
+    outline: none;
+  }
+  input:focus, select:focus { border-color: rgba(94, 234, 212, .55); background: rgba(255, 255, 255, .07); }
+  input::placeholder { color: rgba(154, 167, 199, .65); }
+  select option { background: #101b33; color: var(--text); }
+  .actions { display: flex; gap: 8px; align-items: flex-end; }
+  .actions .btn { height: 38px; white-space: nowrap; }
+  .hidden { display: none !important; }
+
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: rgba(255, 255, 255, .035);
+  }
+  .row .grow { flex: 1; min-width: 0; }
+  .row .name { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+  .row .meta { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+  .row .amount { font-size: 14px; font-weight: 700; white-space: nowrap; }
+  .row .amount.inc { color: var(--accent); }
+  .row .amount.exp { color: #fca5a5; }
+  .row .rbtns { display: flex; gap: 4px; flex-shrink: 0; }
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    color: var(--muted);
+    vertical-align: middle;
+  }
+  .tag.once { color: var(--warn); border-color: rgba(251, 191, 36, .35); }
+  .empty { color: var(--muted); font-size: 13px; padding: 6px 2px; }
+  .total-line {
+    display: flex; justify-content: space-between; gap: 10px;
+    margin-top: 10px; padding-top: 10px;
+    border-top: 1px dashed var(--line);
+    font-size: 13px; color: var(--muted);
+  }
+  .total-line b { color: var(--text); }
+
+  .goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .goal {
+    border: 1px solid var(--line);
+    background: var(--card);
+    border-radius: 14px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    min-width: 0;
+  }
+  .goal .ghead { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .goal .gname { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+  .goal .gsum { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .goal .gsum b { color: var(--text); }
+  .bar { height: 9px; border-radius: 999px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+  .bar > span {
+    display: block; height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    transition: width .25s ease;
+  }
+  .goal.done .bar > span { background: linear-gradient(90deg, #34d399, var(--accent)); }
+  .goal .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; font-size: 12px; }
+  .goal .facts .k { color: var(--muted); display: block; }
+  .goal .facts .v { font-weight: 600; font-size: 13px; overflow-wrap: anywhere; }
+  .goal .gbtns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 4px; }
+  .badge-done {
+    display: inline-block; font-size: 11px; font-weight: 600;
+    color: #34d399; border: 1px solid rgba(52, 211, 153, .4);
+    background: rgba(52, 211, 153, .1); padding: 1px 8px; border-radius: 999px;
+  }
+  .badge-warn {
+    display: inline-block; font-size: 11px; font-weight: 600;
+    color: var(--warn); border: 1px solid rgba(251, 191, 36, .4);
+    background: rgba(251, 191, 36, .08); padding: 1px 8px; border-radius: 999px;
+  }
+
+  .home-nav { text-align: center; padding: 0 16px calc(24px + env(safe-area-inset-bottom)); }
+  .home-nav a {
+    color: var(--muted); font-size: 12px; text-decoration: none;
+    opacity: .7; padding: 6px 8px; border-radius: 8px;
+  }
+  .home-nav a:hover, .home-nav a:focus-visible { opacity: 1; text-decoration: underline; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <span class="eyebrow">krovyaka.github.io</span>
+    <h1>Бюджет и цели</h1>
+    <p class="lead">Учитывайте доходы, обязательные расходы и траты за месяц. Приложение посчитает, сколько остаётся откладывать, и поможет копить на долгосрочные цели. Данные хранятся только в вашем браузере.</p>
+  </header>
+
+  <div class="toolbar">
+    <div class="month-nav" aria-label="Выбор месяца">
+      <button type="button" id="prevMonth" aria-label="Предыдущий месяц">‹</button>
+      <input type="month" id="monthPicker" aria-label="Месяц">
+      <button type="button" id="nextMonth" aria-label="Следующий месяц">›</button>
+    </div>
+    <div class="tool-btns">
+      <button type="button" class="btn" id="seedBtn">Заполнить примером</button>
+      <button type="button" class="btn danger" id="clearBtn">Очистить всё</button>
+    </div>
+  </div>
+
+  <section class="summary" aria-label="Сводка за месяц">
+    <div class="stat">
+      <span class="label">Доходы за месяц</span>
+      <span class="value" id="sumIncome">—</span>
+      <span class="sub" id="sumIncomeSub"></span>
+    </div>
+    <div class="stat">
+      <span class="label">Обязательные расходы</span>
+      <span class="value" id="sumRegular">—</span>
+      <span class="sub">регулярные платежи</span>
+    </div>
+    <div class="stat">
+      <span class="label">Траты за месяц</span>
+      <span class="value" id="sumTx">—</span>
+      <span class="sub" id="sumTxSub"></span>
+    </div>
+    <div class="stat main" id="cardRemain">
+      <span class="label">Откладываю в месяц</span>
+      <span class="value" id="sumRemain">—</span>
+      <span class="sub" id="sumRemainSub">доходы − расходы − траты</span>
+    </div>
+    <div class="stat">
+      <span class="label">Накоплено на цели</span>
+      <span class="value" id="sumSaved">—</span>
+      <span class="sub" id="sumSavedSub"></span>
+    </div>
+  </section>
+
+  <div class="cols">
+    <section class="panel">
+      <h2><span class="title"><span class="dot"></span>Доходы</span><span class="hint">зарплата и прочие</span></h2>
+      <form class="add" id="incomeForm" autocomplete="off">
+        <input type="hidden" id="incomeId">
+        <div class="field"><label for="incomeName">Название</label><input type="text" id="incomeName" placeholder="Зарплата" maxlength="60" required></div>
+        <div class="field"><label for="incomeAmount">Сумма, ₽</label><input type="number" id="incomeAmount" placeholder="100000" min="0" step="0.01" inputmode="decimal" required></div>
+        <div class="field"><label for="incomePeriod">Периодичность</label>
+          <select id="incomePeriod">
+            <option value="monthly">Каждый месяц</option>
+            <option value="once">Разово</option>
+          </select>
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn primary" id="incomeSubmit">Добавить</button>
+          <button type="button" class="btn hidden" id="incomeCancel">Отмена</button>
+        </div>
+        <div class="field hidden" id="incomeMonthWrap" style="grid-column:1/-1">
+          <label for="incomeMonth">Месяц разового дохода</label>
+          <input type="month" id="incomeMonth">
+        </div>
+      </form>
+      <ul class="list" id="incomeList"></ul>
+      <div class="total-line"><span>Итого доходов в выбранном месяце</span><b id="incomeTotal">0 ₽</b></div>
+    </section>
+
+    <section class="panel">
+      <h2><span class="title"><span class="dot blue"></span>Обязательные расходы</span><span class="hint">каждый месяц</span></h2>
+      <form class="add" id="expenseForm" autocomplete="off">
+        <input type="hidden" id="expenseId">
+        <div class="field"><label for="expenseName">Название</label><input type="text" id="expenseName" placeholder="Коммунальные услуги" maxlength="60" required></div>
+        <div class="field"><label for="expenseAmount">Сумма, ₽</label><input type="number" id="expenseAmount" placeholder="5000" min="0" step="0.01" inputmode="decimal" required></div>
+        <div class="field"><label for="expensePeriod">Периодичность</label>
+          <select id="expensePeriod">
+            <option value="monthly">Каждый месяц</option>
+            <option value="once">Разово</option>
+          </select>
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn primary" id="expenseSubmit">Добавить</button>
+          <button type="button" class="btn hidden" id="expenseCancel">Отмена</button>
+        </div>
+        <div class="field hidden" id="expenseMonthWrap" style="grid-column:1/-1">
+          <label for="expenseMonth">Месяц разового расхода</label>
+          <input type="month" id="expenseMonth">
+        </div>
+      </form>
+      <ul class="list" id="expenseList"></ul>
+      <div class="total-line"><span>Итого обязательных в выбранном месяце</span><b id="expenseTotal">0 ₽</b></div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <h2><span class="title"><span class="dot warn"></span>Траты за месяц</span><span class="hint" id="txMonthLabel"></span></h2>
+    <form class="add tx" id="txForm" autocomplete="off">
+      <input type="hidden" id="txId">
+      <div class="field"><label for="txDate">Дата</label><input type="date" id="txDate" required></div>
+      <div class="field"><label for="txCategory">Категория</label>
+        <input type="text" id="txCategory" list="catList" placeholder="Продукты" maxlength="40" required>
+        <datalist id="catList">
+          <option value="Продукты"></option>
+          <option value="Кафе и доставка"></option>
+          <option value="Транспорт"></option>
+          <option value="Жильё и услуги"></option>
+          <option value="Здоровье"></option>
+          <option value="Одежда"></option>
+          <option value="Развлечения"></option>
+          <option value="Подарки"></option>
+          <option value="Другое"></option>
+        </datalist>
+      </div>
+      <div class="field"><label for="txAmount">Сумма, ₽</label><input type="number" id="txAmount" placeholder="1500" min="0" step="0.01" inputmode="decimal" required></div>
+      <div class="field"><label for="txComment">Комментарий</label><input type="text" id="txComment" placeholder="необязательно" maxlength="120"></div>
+      <div class="actions">
+        <button type="submit" class="btn primary" id="txSubmit">Добавить</button>
+        <button type="button" class="btn hidden" id="txCancel">Отмена</button>
+      </div>
+    </form>
+    <ul class="list" id="txList"></ul>
+    <div class="total-line"><span>Итого трат за месяц</span><b id="txTotal">0 ₽</b></div>
+  </section>
+
+  <section class="panel">
+    <h2>
+      <span class="title"><span class="dot pink"></span>Цели накопления</span>
+      <button type="button" class="btn sm" id="distributeBtn" title="Распределить остаток месяца на цели по плану">Распределить остаток</button>
+    </h2>
+    <form class="add goal" id="goalForm" autocomplete="off">
+      <input type="hidden" id="goalId">
+      <div class="field"><label for="goalName">Название цели</label><input type="text" id="goalName" placeholder="Отпуск" maxlength="60" required></div>
+      <div class="field"><label for="goalTarget">Целевая сумма, ₽</label><input type="number" id="goalTarget" placeholder="150000" min="0" step="0.01" inputmode="decimal" required></div>
+      <div class="field"><label for="goalDeadline">Срок (дата)</label><input type="date" id="goalDeadline"></div>
+      <div class="field"><label for="goalSaved">Уже отложено, ₽</label><input type="number" id="goalSaved" placeholder="0" min="0" step="0.01" inputmode="decimal"></div>
+      <div class="actions">
+        <button type="submit" class="btn primary" id="goalSubmit">Добавить</button>
+        <button type="button" class="btn hidden" id="goalCancel">Отмена</button>
+      </div>
+    </form>
+    <div class="goals" id="goalList"></div>
+    <p class="empty hidden" id="goalEmpty">Целей пока нет. Добавьте первую — например, «Отпуск» или «Финансовая подушка».</p>
+    <div class="total-line"><span>Нужно откладывать на все цели в месяц</span><b id="goalPlanTotal">0 ₽</b></div>
+  </section>
+</div>
+
+<footer class="home-nav"><a href="../">← Все приложения</a></footer>
+
+<script>
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = 'krovyaka-budget-v1';
+  var MONTHS = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function num(v) { var n = parseFloat(v); return isFinite(n) && n > 0 ? n : 0; }
+  function round2(n) { return Math.round((n + Number.EPSILON) * 100) / 100; }
+
+  function nowMonth() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1);
+  }
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function isValidMonth(ym) { return typeof ym === 'string' && /^\d{4}-\d{2}$/.test(ym); }
+  function addMonths(ym, n) {
+    var p = ym.split('-');
+    var d = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1 + n, 1);
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1);
+  }
+  function monthsDiff(fromYM, toYM) {
+    var a = fromYM.split('-'), b = toYM.split('-');
+    return (parseInt(b[0], 10) - parseInt(a[0], 10)) * 12 + (parseInt(b[1], 10) - parseInt(a[1], 10));
+  }
+  function monthLabel(ym) {
+    if (!isValidMonth(ym)) return '';
+    var p = ym.split('-');
+    return MONTHS[parseInt(p[1], 10) - 1] + ' ' + p[0];
+  }
+  function monthShortLabel(ym) {
+    if (!isValidMonth(ym)) return '';
+    var p = ym.split('-');
+    return MONTHS[parseInt(p[1], 10) - 1] + ' ' + p[0];
+  }
+  function formatMoney(n) {
+    var v = round2(n);
+    try {
+      return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(v) + ' ₽';
+    } catch (e) {
+      return v + ' ₽';
+    }
+  }
+  function formatNumber(n) {
+    var v = round2(n);
+    try {
+      return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(v);
+    } catch (e) {
+      return String(v);
+    }
+  }
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  /* ---------- Расчёты (чистые функции) ---------- */
+
+  function isActiveInMonth(item, ym) {
+    return item.period === 'monthly' || item.month === ym;
+  }
+
+  function incomeForMonth(state, ym) {
+    return state.incomes.reduce(function (s, it) {
+      return s + (isActiveInMonth(it, ym) ? num(it.amount) : 0);
+    }, 0);
+  }
+  function regularForMonth(state, ym) {
+    return state.expenses.reduce(function (s, it) {
+      return s + (isActiveInMonth(it, ym) ? num(it.amount) : 0);
+    }, 0);
+  }
+  function txForMonth(state, ym) {
+    return state.transactions.reduce(function (s, t) {
+      return s + (String(t.date || '').slice(0, 7) === ym ? num(t.amount) : 0);
+    }, 0);
+  }
+
+  function goalInfo(goal, ym, monthlySavings) {
+    var target = num(goal.target);
+    var saved = num(goal.saved);
+    var left = Math.max(0, target - saved);
+    var achieved = target > 0 && saved >= target;
+    var progress = target > 0 ? Math.min(1, saved / target) : 0;
+    var monthsLeft = 0;
+    var overdue = false;
+    if (goal.deadline) {
+      var dlYM = String(goal.deadline).slice(0, 7);
+      var diff = monthsDiff(ym, dlYM);
+      if (diff < 0) { overdue = !achieved; monthsLeft = 0; }
+      else { monthsLeft = Math.max(1, diff); }
+      if (diff === 0) monthsLeft = 1;
+    }
+    var required = 0;
+    if (!achieved) {
+      if (goal.deadline) required = monthsLeft > 0 ? left / monthsLeft : left;
+      else required = 0;
+    }
+    var paceMonths = null;
+    var paceLabel = '';
+    if (achieved) {
+      paceLabel = 'Цель достигнута';
+    } else if (monthlySavings > 0) {
+      paceMonths = Math.ceil(left / monthlySavings);
+      paceLabel = monthShortLabel(addMonths(ym, paceMonths));
+    } else {
+      paceLabel = 'не рассчитать: нет накоплений в месяц';
+    }
+    return {
+      target: target,
+      saved: saved,
+      left: left,
+      achieved: achieved,
+      progress: progress,
+      monthsLeft: monthsLeft,
+      overdue: overdue,
+      requiredMonthly: round2(required),
+      paceMonths: paceMonths,
+      paceLabel: paceLabel
+    };
+  }
+
+  function calcMonth(state, ym) {
+    var income = round2(incomeForMonth(state, ym));
+    var regular = round2(regularForMonth(state, ym));
+    var tx = round2(txForMonth(state, ym));
+    var remaining = round2(income - regular - tx);
+    var savedTotal = round2(state.goals.reduce(function (s, g) { return s + num(g.saved); }, 0));
+    var planTotal = 0;
+    var goals = state.goals.map(function (g) {
+      var info = goalInfo(g, ym, remaining);
+      planTotal += info.requiredMonthly;
+      return { goal: g, info: info };
+    });
+    planTotal = round2(planTotal);
+    return {
+      income: income,
+      regular: regular,
+      tx: tx,
+      remaining: remaining,
+      savedTotal: savedTotal,
+      goalPlan: planTotal,
+      freeAfterGoals: round2(remaining - planTotal),
+      goals: goals
+    };
+  }
+
+  // Распределение остатка месяца на цели пропорционально их плану (requiredMonthly).
+  // Возвращает массив {id, add}; не меняет state.
+  function distributeRemaining(state, ym) {
+    var calc = calcMonth(state, ym);
+    var budget = calc.remaining;
+    if (budget <= 0) return { total: 0, allocations: [] };
+    var needs = calc.goals.filter(function (x) {
+      return !x.info.achieved && x.info.left > 0 && x.info.requiredMonthly > 0;
+    });
+    var sumReq = needs.reduce(function (s, x) { return s + x.info.requiredMonthly; }, 0);
+    if (sumReq <= 0) return { total: 0, allocations: [] };
+    var toDistribute = Math.min(budget, sumReq);
+    var allocations = [];
+    var given = 0;
+    needs.forEach(function (x, i) {
+      var add;
+      if (i === needs.length - 1) add = round2(toDistribute - given);
+      else add = round2(toDistribute * x.info.requiredMonthly / sumReq);
+      add = Math.min(add, x.info.left);
+      add = Math.max(0, add);
+      given = round2(given + add);
+      allocations.push({ id: x.goal.id, add: add });
+    });
+    return { total: given, allocations: allocations };
+  }
+
+  function exampleState() {
+    var ym = nowMonth();
+    var dl = addMonths(ym, 12) + '-28';
+    return {
+      month: ym,
+      incomes: [
+        { id: uid(), name: 'Зарплата', amount: 100000, period: 'monthly', month: '' }
+      ],
+      expenses: [
+        { id: uid(), name: 'Коммунальные услуги', amount: 5000, period: 'monthly', month: '' },
+        { id: uid(), name: 'Интернет', amount: 2000, period: 'monthly', month: '' },
+        { id: uid(), name: 'Еда', amount: 20000, period: 'monthly', month: '' }
+      ],
+      transactions: [],
+      goals: [
+        { id: uid(), name: 'Финансовая подушка', target: 300000, saved: 0, deadline: dl }
+      ]
+    };
+  }
+
+  function emptyState() {
+    return { month: nowMonth(), incomes: [], expenses: [], transactions: [], goals: [] };
+  }
+
+  function normalizeState(raw) {
+    var s = raw && typeof raw === 'object' ? raw : {};
+    function arr(v) { return Array.isArray(v) ? v : []; }
+    return {
+      month: isValidMonth(s.month) ? s.month : nowMonth(),
+      incomes: arr(s.incomes).map(function (x) {
+        return { id: x.id || uid(), name: String(x.name || ''), amount: num(x.amount), period: x.period === 'once' ? 'once' : 'monthly', month: isValidMonth(x.month) ? x.month : '' };
+      }),
+      expenses: arr(s.expenses).map(function (x) {
+        return { id: x.id || uid(), name: String(x.name || ''), amount: num(x.amount), period: x.period === 'once' ? 'once' : 'monthly', month: isValidMonth(x.month) ? x.month : '' };
+      }),
+      transactions: arr(s.transactions).map(function (x) {
+        return { id: x.id || uid(), date: /^\d{4}-\d{2}-\d{2}$/.test(x.date || '') ? x.date : todayStr(), category: String(x.category || 'Другое'), amount: num(x.amount), comment: String(x.comment || '') };
+      }),
+      goals: arr(s.goals).map(function (x) {
+        return { id: x.id || uid(), name: String(x.name || ''), target: num(x.target), saved: num(x.saved), deadline: /^\d{4}-\d{2}-\d{2}$/.test(x.deadline || '') ? x.deadline : '' };
+      })
+    };
+  }
+
+  // Экспорт для автотестов (node): не мешает работе в браузере.
+  var api = {
+    calcMonth: calcMonth, goalInfo: goalInfo, distributeRemaining: distributeRemaining,
+    exampleState: exampleState, emptyState: emptyState, normalizeState: normalizeState,
+    addMonths: addMonths, monthsDiff: monthsDiff, monthLabel: monthLabel, formatMoney: formatMoney
+  };
+  if (typeof window !== 'undefined') window.BudgetCalc = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+
+  /* ---------- DOM / состояние ---------- */
+
+  if (typeof document === 'undefined') return;
+
+  var state = emptyState();
+  var $ = function (id) { return document.getElementById(id); };
+  var els = {};
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        state = normalizeState(JSON.parse(raw));
+        return;
+      }
+    } catch (e) { /* повреждённые данные — начинаем с примера */ }
+    state = exampleState();
+    save();
+  }
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* приватный режим */ }
+  }
+
+  function ymOfSelected() { return state.month; }
+  function defaultTxDate() {
+    var ym = ymOfSelected();
+    var today = todayStr();
+    if (today.slice(0, 7) === ym) return today;
+    return ym + '-01';
+  }
+
+  function renderSummary(calc) {
+    els.sumIncome.textContent = formatMoney(calc.income);
+    var monthlyInc = state.incomes.filter(function (i) { return i.period === 'monthly'; }).length;
+    els.sumIncomeSub.textContent = monthlyInc ? monthlyInc + ' регул. + разовые' : 'за выбранный месяц';
+    els.sumRegular.textContent = formatMoney(calc.regular);
+    els.sumTx.textContent = formatMoney(calc.tx);
+    var cnt = state.transactions.filter(function (t) { return String(t.date || '').slice(0, 7) === state.month; }).length;
+    els.sumTxSub.textContent = cnt ? 'операций: ' + cnt : 'операций нет';
+    els.sumRemain.textContent = formatMoney(calc.remaining);
+    els.cardRemain.classList.toggle('neg', calc.remaining < 0);
+    els.sumRemainSub.textContent = calc.remaining < 0
+      ? 'расходы превышают доходы'
+      : (calc.goalPlan > 0 ? 'на цели по плану: ' + formatMoney(calc.goalPlan) : 'доходы − расходы − траты');
+    els.sumSaved.textContent = formatMoney(calc.savedTotal);
+    els.sumSavedSub.textContent = state.goals.length
+      ? 'целей: ' + state.goals.length + (calc.freeAfterGoals < 0 && calc.goalPlan > 0 ? ' · не хватает ' + formatMoney(-calc.freeAfterGoals) : '')
+      : 'целей пока нет';
+  }
+
+  function renderIncomeExpense() {
+    var ym = state.month;
+    function renderList(kind, listEl) {
+      var items = state[kind];
+      if (!items.length) {
+        listEl.innerHTML = '<li class="empty">Пока ничего не добавлено.</li>';
+        return;
+      }
+      listEl.innerHTML = items.map(function (it) {
+        var isOnce = it.period === 'once';
+        var periodTag = isOnce
+          ? '<span class="tag once">разово · ' + esc(monthShortLabel(it.month) || 'месяц не указан') + '</span>'
+          : '<span class="tag">каждый месяц</span>';
+        var sign = kind === 'incomes' ? '+' : '−';
+        var cls = kind === 'incomes' ? 'inc' : 'exp';
+        return '<li class="row">' +
+          '<div class="grow"><div class="name">' + esc(it.name) + '</div><div class="meta">' + periodTag + '</div></div>' +
+          '<div class="amount ' + cls + '">' + sign + ' ' + esc(formatMoney(it.amount)) + '</div>' +
+          '<div class="rbtns">' +
+            '<button type="button" class="btn sm" data-act="edit" data-kind="' + kind + '" data-id="' + esc(it.id) + '">Изменить</button>' +
+            '<button type="button" class="btn sm danger" data-act="del" data-kind="' + kind + '" data-id="' + esc(it.id) + '" aria-label="Удалить">✕</button>' +
+          '</div></li>';
+      }).join('');
+    }
+    renderList('incomes', els.incomeList);
+    renderList('expenses', els.expenseList);
+    els.incomeTotal.textContent = formatMoney(incomeForMonth(state, ym));
+    els.expenseTotal.textContent = formatMoney(regularForMonth(state, ym));
+  }
+
+  function renderTx() {
+    var ym = state.month;
+    els.txMonthLabel.textContent = monthLabel(ym);
+    var list = state.transactions.filter(function (t) { return String(t.date || '').slice(0, 7) === ym; });
+    list.sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
+    if (!list.length) {
+      els.txList.innerHTML = '<li class="empty">Трат за этот месяц нет. Добавьте первую выше.</li>';
+    } else {
+      els.txList.innerHTML = list.map(function (t) {
+        var d = String(t.date).split('-');
+        var dateLabel = d.length === 3 ? d[2] + '.' + d[1] + '.' + d[0] : t.date;
+        return '<li class="row">' +
+          '<div class="grow"><div class="name">' + esc(t.category) + '</div>' +
+          '<div class="meta">' + esc(dateLabel) + (t.comment ? ' · ' + esc(t.comment) : '') + '</div></div>' +
+          '<div class="amount exp">− ' + esc(formatMoney(t.amount)) + '</div>' +
+          '<div class="rbtns">' +
+            '<button type="button" class="btn sm" data-act="edit" data-kind="transactions" data-id="' + esc(t.id) + '">Изменить</button>' +
+            '<button type="button" class="btn sm danger" data-act="del" data-kind="transactions" data-id="' + esc(t.id) + '" aria-label="Удалить">✕</button>' +
+          '</div></li>';
+      }).join('');
+    }
+    els.txTotal.textContent = formatMoney(txForMonth(state, ym));
+  }
+
+  function renderGoals(calc) {
+    var ym = state.month;
+    var goals = calc.goals;
+    els.goalEmpty.classList.toggle('hidden', state.goals.length > 0);
+    els.goalPlanTotal.textContent = formatMoney(calc.goalPlan);
+    if (!goals.length) {
+      els.goalList.innerHTML = '';
+      return;
+    }
+    els.goalList.innerHTML = goals.map(function (x) {
+      var g = x.goal, info = x.info;
+      var pct = Math.round(info.progress * 100);
+      var statusBadge = info.achieved
+        ? '<span class="badge-done">Цель достигнута</span>'
+        : (info.overdue ? '<span class="badge-warn">срок прошёл</span>' : '');
+      var deadlineLabel = g.deadline
+        ? 'до ' + esc(g.deadline.split('-').reverse().join('.'))
+        : 'без срока';
+      var reqLabel = info.achieved
+        ? '—'
+        : (g.deadline ? formatMoney(info.requiredMonthly) + ' / мес' : 'срок не задан');
+      var paceLabel = info.achieved ? '—' : (info.paceMonths != null ? '≈ ' + info.paceMonths + ' мес · ' + esc(info.paceLabel) : esc(info.paceLabel));
+      return '<article class="goal' + (info.achieved ? ' done' : '') + '">' +
+        '<div class="ghead"><div><div class="gname">' + esc(g.name) + '</div>' +
+        '<div class="gsum">Отложено <b>' + esc(formatMoney(info.saved)) + '</b> из ' + esc(formatMoney(info.target)) + ' · ' + pct + '%</div></div>' + statusBadge + '</div>' +
+        '<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><span style="width:' + pct + '%"></span></div>' +
+        '<div class="facts">' +
+          '<div><span class="k">Осталось накопить</span><span class="v">' + esc(formatMoney(info.left)) + '</span></div>' +
+          '<div><span class="k">Срок</span><span class="v">' + deadlineLabel + '</span></div>' +
+          '<div><span class="k">Нужно в месяц</span><span class="v">' + reqLabel + '</span></div>' +
+          '<div><span class="k">При текущем темпе</span><span class="v">' + paceLabel + '</span></div>' +
+        '</div>' +
+        '<div class="gbtns">' +
+          (info.achieved ? '' : '<button type="button" class="btn sm primary" data-act="fund" data-id="' + esc(g.id) + '">Пополнить</button>') +
+          '<button type="button" class="btn sm" data-act="edit" data-kind="goals" data-id="' + esc(g.id) + '">Изменить</button>' +
+          '<button type="button" class="btn sm danger" data-act="del" data-kind="goals" data-id="' + esc(g.id) + '">Удалить</button>' +
+        '</div></article>';
+    }).join('');
+  }
+
+  function render() {
+    var ym = state.month;
+    els.monthPicker.value = ym;
+    els.txDate.value = els.txDate.value || defaultTxDate();
+    var calc = calcMonth(state, ym);
+    renderSummary(calc);
+    renderIncomeExpense();
+    renderTx();
+    renderGoals(calc);
+  }
+
+  function resetForm(prefix) {
+    $(prefix + 'Id').value = '';
+    $(prefix + 'Form').reset();
+    var submit = $(prefix + 'Submit');
+    submit.textContent = 'Добавить';
+    var cancel = $(prefix + 'Cancel');
+    if (cancel) cancel.classList.add('hidden');
+    if (prefix === 'income' || prefix === 'expense') {
+      $(prefix + 'Period').value = 'monthly';
+      $(prefix + 'MonthWrap').classList.add('hidden');
+      $(prefix + 'Month').value = state.month;
+    }
+    if (prefix === 'tx') $(prefix + 'Date').value = defaultTxDate();
+    if (prefix === 'goal') { $(prefix + 'Saved').value = ''; }
+  }
+
+  function fillForm(kind, id) {
+    var prefix = { incomes: 'income', expenses: 'expense', transactions: 'tx', goals: 'goal' }[kind];
+    var item = state[kind].filter(function (x) { return x.id === id; })[0];
+    if (!item) return;
+    resetForm(prefix);
+    $(prefix + 'Id').value = id;
+    $(prefix + 'Submit').textContent = 'Сохранить';
+    $(prefix + 'Cancel').classList.remove('hidden');
+    if (kind === 'incomes' || kind === 'expenses') {
+      $(prefix + 'Name').value = item.name;
+      $(prefix + 'Amount').value = item.amount;
+      $(prefix + 'Period').value = item.period;
+      if (item.period === 'once') {
+        $(prefix + 'MonthWrap').classList.remove('hidden');
+        $(prefix + 'Month').value = item.month || state.month;
+      }
+    } else if (kind === 'transactions') {
+      $(prefix + 'Date').value = item.date;
+      $(prefix + 'Category').value = item.category;
+      $(prefix + 'Amount').value = item.amount;
+      $(prefix + 'Comment').value = item.comment;
+    } else if (kind === 'goals') {
+      $(prefix + 'Name').value = item.name;
+      $(prefix + 'Target').value = item.target;
+      $(prefix + 'Deadline').value = item.deadline;
+      $(prefix + 'Saved').value = item.saved;
+    }
+    var form = $(prefix + 'Form');
+    if (form && form.scrollIntoView) form.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
+  function deleteItem(kind, id) {
+    var names = { incomes: 'доход', expenses: 'расход', transactions: 'трату', goals: 'цель' };
+    var item = state[kind].filter(function (x) { return x.id === id; })[0];
+    if (!item) return;
+    var label = item.name || item.category || '';
+    if (!window.confirm('Удалить ' + names[kind] + (label ? ' «' + label + '»' : '') + '?')) return;
+    state[kind] = state[kind].filter(function (x) { return x.id !== id; });
+    save();
+    var prefix = { incomes: 'income', expenses: 'expense', transactions: 'tx', goals: 'goal' }[kind];
+    if ($(prefix + 'Id').value === id) resetForm(prefix);
+    render();
+  }
+
+  function init() {
+    ['monthPicker', 'prevMonth', 'nextMonth', 'seedBtn', 'clearBtn',
+      'sumIncome', 'sumIncomeSub', 'sumRegular', 'sumTx', 'sumTxSub', 'sumRemain', 'sumRemainSub', 'cardRemain',
+      'sumSaved', 'sumSavedSub', 'incomeTotal', 'expenseTotal', 'txTotal', 'txMonthLabel', 'goalPlanTotal', 'goalEmpty',
+      'incomeList', 'expenseList', 'txList', 'goalList', 'distributeBtn',
+      'incomeForm', 'incomeId', 'incomeName', 'incomeAmount', 'incomePeriod', 'incomeMonthWrap', 'incomeMonth', 'incomeSubmit', 'incomeCancel',
+      'expenseForm', 'expenseId', 'expenseName', 'expenseAmount', 'expensePeriod', 'expenseMonthWrap', 'expenseMonth', 'expenseSubmit', 'expenseCancel',
+      'txForm', 'txId', 'txDate', 'txCategory', 'txAmount', 'txComment', 'txSubmit', 'txCancel',
+      'goalForm', 'goalId', 'goalName', 'goalTarget', 'goalDeadline', 'goalSaved', 'goalSubmit', 'goalCancel'
+    ].forEach(function (id) { els[id] = $(id); });
+
+    load();
+    resetForm('income'); resetForm('expense'); resetForm('tx'); resetForm('goal');
+
+    els.monthPicker.addEventListener('change', function () {
+      if (isValidMonth(this.value)) {
+        state.month = this.value;
+        save();
+        resetForm('tx');
+        render();
+      } else {
+        this.value = state.month;
+      }
+    });
+    els.prevMonth.addEventListener('click', function () {
+      state.month = addMonths(state.month, -1); save(); resetForm('tx'); render();
+    });
+    els.nextMonth.addEventListener('click', function () {
+      state.month = addMonths(state.month, 1); save(); resetForm('tx'); render();
+    });
+
+    els.seedBtn.addEventListener('click', function () {
+      if (!window.confirm('Заполнить бюджет примером? Текущие данные будут заменены: зарплата 100 000 ₽, коммунальные 5 000 ₽, интернет 2 000 ₽, еда 20 000 ₽ и цель «Финансовая подушка».')) return;
+      state = exampleState();
+      save();
+      resetForm('income'); resetForm('expense'); resetForm('tx'); resetForm('goal');
+      render();
+    });
+    els.clearBtn.addEventListener('click', function () {
+      if (!window.confirm('Очистить все доходы, расходы, траты и цели?')) return;
+      state = emptyState();
+      save();
+      resetForm('income'); resetForm('expense'); resetForm('tx'); resetForm('goal');
+      render();
+    });
+
+    // Показ поля «месяц» для разовых доходов/расходов
+    ['income', 'expense'].forEach(function (prefix) {
+      $(prefix + 'Period').addEventListener('change', function () {
+        var wrap = $(prefix + 'MonthWrap');
+        wrap.classList.toggle('hidden', this.value !== 'once');
+        if (this.value === 'once' && !$(prefix + 'Month').value) $(prefix + 'Month').value = state.month;
+      });
+    });
+
+    els.incomeForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var period = els.incomePeriod.value === 'once' ? 'once' : 'monthly';
+      var item = {
+        id: els.incomeId.value || uid(),
+        name: els.incomeName.value.trim() || 'Доход',
+        amount: num(els.incomeAmount.value),
+        period: period,
+        month: period === 'once' ? (els.incomeMonth.value || state.month) : ''
+      };
+      if (item.amount <= 0) return;
+      var idx = state.incomes.findIndex(function (x) { return x.id === item.id; });
+      if (idx >= 0) state.incomes[idx] = item; else state.incomes.push(item);
+      save(); resetForm('income'); render();
+    });
+
+    els.expenseForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var period = els.expensePeriod.value === 'once' ? 'once' : 'monthly';
+      var item = {
+        id: els.expenseId.value || uid(),
+        name: els.expenseName.value.trim() || 'Расход',
+        amount: num(els.expenseAmount.value),
+        period: period,
+        month: period === 'once' ? (els.expenseMonth.value || state.month) : ''
+      };
+      if (item.amount <= 0) return;
+      var idx = state.expenses.findIndex(function (x) { return x.id === item.id; });
+      if (idx >= 0) state.expenses[idx] = item; else state.expenses.push(item);
+      save(); resetForm('expense'); render();
+    });
+
+    els.txForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var date = els.txDate.value || defaultTxDate();
+      var item = {
+        id: els.txId.value || uid(),
+        date: date,
+        category: els.txCategory.value.trim() || 'Другое',
+        amount: num(els.txAmount.value),
+        comment: els.txComment.value.trim()
+      };
+      if (item.amount <= 0) return;
+      var idx = state.transactions.findIndex(function (x) { return x.id === item.id; });
+      if (idx >= 0) state.transactions[idx] = item; else state.transactions.push(item);
+      save(); resetForm('tx'); render();
+    });
+
+    els.goalForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var item = {
+        id: els.goalId.value || uid(),
+        name: els.goalName.value.trim() || 'Цель',
+        target: num(els.goalTarget.value),
+        saved: num(els.goalSaved.value),
+        deadline: els.goalDeadline.value || ''
+      };
+      if (item.target <= 0) return;
+      var idx = state.goals.findIndex(function (x) { return x.id === item.id; });
+      if (idx >= 0) state.goals[idx] = item; else state.goals.push(item);
+      save(); resetForm('goal'); render();
+    });
+
+    ['income', 'expense', 'tx', 'goal'].forEach(function (prefix) {
+      $(prefix + 'Cancel').addEventListener('click', function () { resetForm(prefix); });
+    });
+
+    // Делегирование кнопок списков
+    document.addEventListener('click', function (e) {
+      var btn = e.target.closest ? e.target.closest('[data-act]') : null;
+      if (!btn) return;
+      var act = btn.getAttribute('data-act');
+      var kind = btn.getAttribute('data-kind');
+      var id = btn.getAttribute('data-id');
+      if (act === 'del' && kind) {
+        deleteItem(kind, id);
+      } else if (act === 'edit' && kind) {
+        fillForm(kind, id);
+      } else if (act === 'fund') {
+        var goal = state.goals.filter(function (g) { return g.id === id; })[0];
+        if (!goal) return;
+        var info = goalInfo(goal, state.month, calcMonth(state, state.month).remaining);
+        var suggested = info.left > 0 ? Math.ceil(info.left) : 0;
+        var v = window.prompt('Сколько отложить на цель «' + goal.name + '»? Осталось накопить ' + formatNumber(info.left) + ' ₽.', String(suggested));
+        if (v === null) return;
+        var add = num(v);
+        if (add <= 0) return;
+        goal.saved = round2(num(goal.saved) + add);
+        save(); render();
+      }
+    });
+
+    els.distributeBtn.addEventListener('click', function () {
+      var ym = state.month;
+      var res = distributeRemaining(state, ym);
+      if (res.total <= 0) {
+        window.alert('Распределять нечего: в этом месяце нет свободного остатка или у целей не заданы сроки и планы. Укажите срок цели, чтобы рассчитать взнос в месяц.');
+        return;
+      }
+      var lines = res.allocations.filter(function (a) { return a.add > 0; }).map(function (a) {
+        var g = state.goals.filter(function (x) { return x.id === a.id; })[0];
+        return '• ' + (g ? g.name : 'Цель') + ': +' + formatMoney(a.add);
+      });
+      if (!window.confirm('Распределить ' + formatMoney(res.total) + ' из остатка месяца на цели?\n' + lines.join('\n'))) return;
+      res.allocations.forEach(function (a) {
+        if (a.add <= 0) return;
+        var g = state.goals.filter(function (x) { return x.id === a.id; })[0];
+        if (g) g.saved = round2(num(g.saved) + a.add);
+      });
+      save(); render();
+    });
+
+    render();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>
